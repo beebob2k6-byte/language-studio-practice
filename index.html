@@ -744,7 +744,7 @@ const EXTRA_QUESTIONS = {
   th:[
     ["class","What is the consonant class of ฐ?","high","ฐ is high class. ฏ has a similar shape and is mid class."],
     ["class","What is the final sound of ข? Answer k, kh, or t.","k|/k/","ข has the final sound /k/. Its initial sound is /kh/."],
-    ["class","Which high-class letter is obsolete: ข or ฃ?","ฃ","ฃ is obsolete. ข is in modern use."],
+    ["class","Which letter is obsolete: ข (kho khai) or ฃ (kho khuat)? Type its letter name.","ฃ","ฃ is obsolete. ข is in modern use."],
     ["class","What is the final sound of ถ? Answer t, th, or k.","t|/t/","ถ begins with an aspirated /th/ and ends with /t/."]
   ],
   ko:[
@@ -829,6 +829,53 @@ const START_REASON = {th:"Practice high-class letters and final sounds.",ko:"Pra
 
 
 // Each opening card teaches one point and starts with recognition.
+
+const ROMAN_QUESTIONS = {
+  th: [
+    "kho khai","do dek","mo ma","so suea","kaa","ku","tii","duu",
+    "kaa","ka","kin","paak","khaa","kaa","khaa","paak","kha","maak","maa",
+    "kaa","khaa","khaa","kaa","tho than","kho khai",null,"tho thung"
+  ],
+  ko: [
+    "naengjanggo ___","jeoneun doseogwan ___ gongbuhaeyo","jeoneun hakgyo ___ gayo",
+    "naengjanggoga bueok ___ isseoyo","jeoneun hangugeo ___ gongbuhaeyo",
+    "chaek ___ isseoyo","jeo ___ beteunam saramieyo","achim ahop si ___ sueobi sijakdwaeyo",
+    "woryoil ___ geumyoilkkaji gongbuhaeyo","geosil ___",
+    "chinguhago cheyukgwan ___ nonggureul haeyo","gayo / hakgyoe / jeoneun / achime",
+    "jeoneun nonggu ___ joahaeyo","dasi malhae juseyo","chaeksang ___",
+    "chaeksang wi ___ chaegi isseoyo","jeoneun ilgop si ___ ireonayo",
+    "je chingu ___ haksaengieyo","hak","saeng","gyo","ik","dong"
+  ]
+};
+
+const ROMAN_ANSWERS = {
+  th: {25:["kho khuat","kho kuat","kho khwad","kho khuad","kho khwat","kho khwot"]},
+  ko: {
+    0:["yeyo"],1:["eseo","eso"],2:["e"],3:["e"],4:["reul","rul","leul"],
+    5:["i","ee"],6:["neun","nun"],7:["e"],8:["buteo","buto"],9:["ieyo"],
+    10:["eseo","eso"],
+    11:["jeoneun achime hakgyoe gayo","jeoneun achime hakkyoe gayo","joneun achime hakgyoe gayo","joneun achime hakkyoe gayo"],
+    12:["reul","rul","leul"],14:["ieyo"],15:["e"],16:["e"],17:["neun","nun"],
+    18:["g","k","giyeok","kiyeok"],19:["ng","ieung","iung"],
+    21:["lg","lk","rg","rk","rieul giyeok","rieul kiyeok","lieul giyeok"],
+    22:["ng","ieung","iung"]
+  }
+};
+
+const ROMAN_CHOICES = {
+  ko: {"예요":"yeyo","이에요":"ieyo","있어요":"isseoyo","에서":"eseo","에":"e",
+    "을":"eul","이":"i","를":"reul","는":"neun","가":"ga","ㄱ":"g/k",
+    "ㅎ":"h","ㅇ":"ng","ㄴ":"n"}
+};
+
+const ROMAN_EXAMPLES = {
+  "th-1":"maak","th-2":"ku / kuu","th-3":"kin / paak","th-4":"ko kai / kho khai / kho khwai",
+  "th-5":"kaa / khaa","th-6":"kha / khaat","th-7":"kho khai / tho than / kho khuat",
+  "ko-1":"naengjanggoyeyo","ko-2":"hakgyoe gayo. Doseogwaneseo gongbuhaeyo.",
+  "ko-3":"hangugeoreul gongbuhaeyo","ko-4":"ahop sie","ko-5":"chaeksangieyo",
+  "ko-6":"dasi malhae juseyo","ko-7":"hak / g or k · saeng / ng"
+};
+
 const PRACTICE_CARDS = {
   "th-1": ["Class + ending + vowel length = tone clue.", "มาก · low class · long dead · falling", 17, ["low","high","rising"]],
   "th-2": ["Hold a long vowel a little longer.", "กุ short · กู long", 5, ["long"]],
@@ -991,9 +1038,9 @@ function tutorPrompt(item,path) {
   const l=LANG[item.lang];
   const level=levelFor(item.lang,path?.id)?.label??l.level;
   const preference={
-    th:"Keep it literacy-first. Use decoding and handwriting before vocabulary. Let me submit a photo if typing Thai is difficult.",
-    ko:"Use beginner Hangul. Give romanization and Vietnamese meanings during teaching when helpful. Use Korean only during the final speaking prompt.",
-    es:"Stay at A1. Use short examples and check accents, articles and agreement where relevant."
+    th:"Keep it literacy-first. Accept typed answers in Roman letters. Include Thai letter names or Roman readings alongside Thai script.",
+    ko:"Show beginner Hangul with Roman readings and accept my answers in Roman letters. Use Korean only during the final speaking prompt.",
+    es:"Stay at A1. Use short examples. Accept answers typed without accents and show the standard spelling in feedback."
   }[item.lang];
   return [
     "Tutor me in "+l.name+" for about "+l.min+" minutes. My Language Studio lesson is "+item.title+" ("+level+").",
@@ -1271,8 +1318,11 @@ function initializePractice(d, item) {
       (saved.retry || saved.queue.join(",")===questions.join(",")) &&
       Array.isArray(saved.results) && saved.results.length<=saved.queue.length &&
       saved.results.every((r,i)=>r?.q===saved.queue[i] && typeof r.response==="string" &&
-        r.response.length<=240 && r.correct===grade(item.lang,r.q,r.response)) &&
-      typeof saved.checked==="boolean" && (!saved.checked || saved.results.length>0)) return saved;
+        r.response.length<=240 && typeof r.correct==="boolean") &&
+      typeof saved.checked==="boolean" && (!saved.checked || saved.results.length>0)) {
+    saved.results=saved.results.map(result=>({...result,correct:grade(item.lang,result.q,result.response)}));
+    return saved;
+  }
   return d.practice={started:false,retry:false,queue:questions,results:[],checked:false};
 }
 
@@ -1283,6 +1333,7 @@ function lesson(item, pathId) {
     PATHWAYS[lang].find(path=>path.lessons.includes(item.originalId??item.id));
   const back=levelPath ? pathHref(lang,levelPath) : "#lessons/"+lang;
   const [tip,example]=practiceCard(item);
+  const exampleReading=ROMAN_EXAMPLES[item.originalId??item.id];
   const d=draft(item.id);
   const round=initializePractice(d,item);
   const completed=()=>Boolean(state.done[item.id]);
@@ -1313,7 +1364,7 @@ function lesson(item, pathId) {
   function paint(focus=false) {
     if (!round.started) {
       stage.innerHTML=`<h2 tabindex="-1">One thing to remember</h2><p>${esc(tip)}</p>
-        <p class="practice-example" lang="${lang}">${esc(example)}</p>
+        <p class="practice-example" lang="${lang}">${esc(example)}</p>${exampleReading?`<p class="note">Reading · ${esc(exampleReading)}</p>`:""}
         <div class="actions"><button class="btn" type="button" id="begin-practice">Start exercises</button></div>`;
       stage.querySelector("#begin-practice").onclick=()=>{round.started=true;save();paint(true);};
     } else if (!round.checked && round.results.length===round.queue.length) {
@@ -1363,22 +1414,24 @@ function renderQuestion(stage,item,q,index,round,check,advance) {
   const result=round.checked?round.results[index]:null;
   const [, , lead,distractors]=practiceCard(item);
   const key=accepted.split("|")[0];
+  const reading=ROMAN_QUESTIONS[lang]?.[q];
+  const displayKey=answerLabel(lang,q,key);
   const choices=!round.retry && q===lead ? [...distractors] : [];
   if (choices.length) choices.splice(q%(choices.length+1),0,key);
   const form=result?"":choices.length?
     `<form id="practice-question" class="stack"><fieldset class="practice-choices">
-      <legend class="sr-only">Pick an answer</legend>${choices.map(choice=>`<label><input type="radio" name="response" value="${esc(choice)}" required><span>${esc(choice)}</span></label>`).join("")}
+      <legend class="sr-only">Pick an answer</legend>${choices.map(choice=>`<label><input type="radio" name="response" value="${esc(choice)}" required><span>${esc(ROMAN_CHOICES[lang]?.[choice]?choice+" · "+ROMAN_CHOICES[lang][choice]:choice)}</span></label>`).join("")}
       </fieldset><div><button class="btn">Check</button></div></form>` :
     `<form id="practice-question" class="stack"><label class="sr-only" for="practice-input">Your answer</label>
-      <input id="practice-input" name="response" type="text" maxlength="240" required autocomplete="off" placeholder="Type your answer">
+      <input id="practice-input" name="response" type="text" maxlength="240" required autocomplete="off" placeholder="${lang==="es"?"Use plain letters if needed":"Type in Roman letters"}">
       <div><button class="btn">Check</button></div></form>`;
   const feedback=result?`<div class="feedback practice-feedback" id="practice-feedback" data-correct="${result.correct}" tabindex="-1" role="status">
-    <strong>${result.correct?"Correct":"Answer · "+esc(key)}</strong><p>${esc(rule)}</p></div>
+    <strong>${result.correct?"Correct":"Answer · "+esc(displayKey)}</strong>${result.correct&&(displayKey!==key || (lang==="es" && normalize(result.response,lang)!==normalize(key,lang)))?`<p>${esc(displayKey)}</p>`:""}<p>${esc(rule)}</p></div>
     <div><button class="btn" id="practice-next" type="button">${index+1===round.queue.length?"See score":"Continue"}</button></div>`:"";
   const online=false;
   stage.innerHTML=`<div class="practice-meter"><progress value="${index+Number(Boolean(result))}" max="${round.queue.length}" aria-label="Lesson progress"></progress>
       <span>${index+1} / ${round.queue.length}</span></div>
-    <h2 tabindex="-1">${esc(prompt)}</h2>${form}${feedback}
+    <h2 tabindex="-1">${esc(prompt)}</h2>${reading?`<p class="note">Reading · ${esc(reading)}</p>`:""}${form}${feedback}
     <details class="practice-help"><summary>${result?"More help":"Need a hint?"}</summary><div class="stack">
       ${online?`<div><button class="btn secondary" id="practice-ai" type="button">${result?"Ask AI to explain":"Get an AI hint"}</button></div><p class="note" id="practice-ai-text" role="status"></p>`:""}
       <details><summary>Show lesson tip</summary><p>${esc(practiceCard(item)[0])}</p></details>
@@ -1439,7 +1492,21 @@ function normalize(value,lang) {
 }
 function grade(lang,q,answer) {
   const [, , accepted]=bank[lang][q];
-  return accepted.split("|").some(key=>normalize(key,lang)===normalize(answer,lang));
+  const expected=[...accepted.split("|"), ...(ROMAN_ANSWERS[lang]?.[q]??[])];
+  const response=keyboardForm(answer,lang);
+  return expected.some(key=>keyboardForm(key,lang)===response);
+}
+function keyboardForm(value,lang) {
+  const form=normalize(value,lang);
+  if(lang==="es") return form.normalize("NFD").replace(/\p{M}/gu,"");
+  if((lang==="ko" || lang==="th") && /^[a-z\s-]+$/i.test(form)) {
+    return form.replace(/[\s-]+/g,"");
+  }
+  return form;
+}
+function answerLabel(lang,q,native) {
+  const roman=ROMAN_ANSWERS[lang]?.[q]?.[0];
+  return roman?native+" · "+roman:native;
 }
 
 function renderQuiz(config,onSubmit=()=>{}) {
@@ -1449,12 +1516,15 @@ function renderQuiz(config,onSubmit=()=>{}) {
   const questions=last&&!d.retry?last.results.map(r=>r.q):d.questions??config.questions;
   d.questions=questions;
   const results=last&&!d.retry?new Map(last.results.map(r=>[r.q,r])):null;
-  box.innerHTML=`<form class="stack"><p class="note">Fill in each answer, then submit for feedback.</p>${questions.map(q=>{
+  box.innerHTML=`<form class="stack"><p class="note">Type with your usual keyboard. Romanized Thai and Korean answers work, and Spanish accents are optional.</p>${questions.map(q=>{
     const [topic,prompt,accepted,explanation]=bank[config.lang][q];
+    const reading=ROMAN_QUESTIONS[config.lang]?.[q];
+    const key=accepted.split("|")[0];
+    const displayKey=answerLabel(config.lang,q,key);
     const result=results?.get(q);
-    return `<div class="question"><label for="q-${q}">${esc(prompt)}</label><input id="q-${q}" name="${q}" maxlength="240" required autocomplete="off"
+    return `<div class="question"><label for="q-${q}">${esc(prompt)}</label>${reading?`<p class="note">Reading · ${esc(reading)}</p>`:""}<input id="q-${q}" name="${q}" maxlength="240" required autocomplete="off"
       value="${esc(result?.response??d.answers[q])}" ${results?"readonly":""}>
-      ${result?`<p class="feedback" data-correct="${result.correct}"><strong>${result.correct?"Correct":"Answer · "+esc(accepted.split("|")[0])}</strong> · ${esc(explanation)}</p>`:""}</div>`;
+      ${result?`<p class="feedback" data-correct="${result.correct}"><strong>${result.correct?"Correct":"Answer · "+esc(displayKey)}</strong>${result.correct&&(displayKey!==key || (config.lang==="es" && normalize(result.response,config.lang)!==normalize(key,config.lang)))?" · "+esc(displayKey):""} · ${esc(explanation)}</p>`:""}</div>`;
   }).join("")}
   ${results?`<div class="actions"><strong>Score ${score(last)}</strong><button type="button" class="btn secondary" id="retry">Try again</button></div>`:
     '<button class="btn" type="submit">Check answers</button>'}</form>`;
