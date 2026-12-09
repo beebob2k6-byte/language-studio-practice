@@ -430,14 +430,24 @@ select {
   .thai-letter { font-family: "Leelawadee UI", "Noto Sans Thai", sans-serif; font-size: clamp(2rem, 6vw, 2.65rem); line-height: 1.25; }
   .class-notes { display: grid; gap: .8rem; }
   .class-notes h3, .class-notes p { margin: 0; }
+
+  .class-sections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
+  .class-sections button { display: grid; justify-items: start; width: 100%; min-height: 3.25rem; text-align: left; padding: .45rem .6rem; border: 1px solid #c7badc; color: #31244b; border-radius: .55rem; background: #f7f3fc; font: inherit; font-size: .85rem; }
+  .class-sections button[aria-current="step"] { color: #fff; border-color: #573596; background: #573596; font-weight: 700; }
+  .class-sections button:disabled { opacity: .65; }
+  .class-sections small, .class-stage-heading small { font-size: .78rem; }
+  .class-stage-heading { display: grid; gap: .25rem; }
+  .class-stage-heading h2 { margin: 0; }
+  .practice-shell textarea { min-height: 5rem; }
+  @media (max-width: 520px) { .class-sections { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 </style>
 <script>
 "use strict";
 
 const LANG = {
-  th: {name:"Thai", locale:"th-TH", glyph:"ก", min:40, phases:[6,10,8,8,8], level:"Literacy first", color:"#ed9fbc", tint:"#fae7f0"},
-  ko: {name:"Korean", locale:"ko-KR", glyph:"한", min:30, phases:[5,7,6,5,7], level:"Beginner coursework", color:"#aa93e8", tint:"#eee6fa"},
-  es: {name:"Spanish", locale:"es", glyph:"ñ", min:20, phases:[3,5,4,3,5], level:"A1", color:"#e4b661", tint:"#fcf0d8"}
+  th: {name:"Thai", locale:"th-TH", glyph:"ก", min:40, phases:[5,8,7,7,7,6], level:"Literacy first", color:"#ed9fbc", tint:"#fae7f0"},
+  ko: {name:"Korean", locale:"ko-KR", glyph:"한", min:30, phases:[4,6,5,5,5,5], level:"Beginner coursework", color:"#aa93e8", tint:"#eee6fa"},
+  es: {name:"Spanish", locale:"es", glyph:"ñ", min:20, phases:[3,4,3,4,3,3], level:"A1", color:"#e4b661", tint:"#fcf0d8"}
 };
 
 const TOPICS = {
@@ -1188,6 +1198,199 @@ const COURSE_RECALL={
   es:[0,1,2,5,7,8,9,11,18,19,20,21]
 };
 
+
+const CLASS_SEQUENCE = {
+  "th-1": ["Before using tone rules, classify กา and กะ as live or dead.","กา is live; กะ is dead.",
+    "When one vowel isn’t enough","Two syllables can have the same vowel and final sound but different tones. At that point compare their initial classes.",
+    "ปาก and มาก both have long า and final /k/. Mid-class ป gives low tone, while low-class ม gives falling tone.",
+    "Use the same template for ปาก and มาก: initial class, vowel length, final sound, live/dead, then tone.",
+    "ปาก: mid, long, /k/, dead, low. มาก: low, long, /k/, dead, falling.",
+    "Make a two-column table for กะ and ขา. Under each, name the clue that changed the tone."],
+  "th-2": ["Point to ก and ด. Say their initial sounds and class.","ก starts /k/; ด starts /d/. Both are mid class.",
+    "Read the sign in place","A vowel sign can sit above, below, or beside the consonant. Keep the initial sound first when you read the block.",
+    "In ตี, the vowel ี is above ต. In ดู, ู is below ด. Both vowels are long.",
+    "Identify the vowel position and length in ติ and กู.",
+    "ติ has a short vowel above ต. กู has a long vowel below ก.",
+    "Cover the examples. Write two above-vowel and two below-vowel syllables, then check the position and length of each sign."],
+  "th-3": ["Compare ุ and ู. Which is long and where do both go?","ู is long. Both go below the consonant.",
+    "Choose the ending before the length","If a syllable has a final consonant sound, use that sound first. Use vowel length to decide live or dead in the open examples here.",
+    "กิน is live despite its short vowel because it ends /n/. ปาก is dead despite its long vowel because it ends /k/.",
+    "Classify กา, กะ, กิน and ปาก. Give one reason for each.",
+    "กา: open long, live. กะ: open short, dead. กิน: /n/, live. ปาก: /k/, dead.",
+    "Make four cards. On each back, write the final sound (or ‘open’) and the rule you used."],
+  "th-4": ["Which of ข and ค belongs to the high class?","ข is high. ค is low, although both begin /kh/.",
+    "One syllable pattern, three classes","Hold the long open vowel and the absence of a tone mark fixed. In this pattern, an initial from the high class gives a rising tone. Mid and low classes give a mid tone.",
+    "กา mid, ขา rising, คา mid, มา mid.",
+    "Compare คา and ขา. Which feature makes their tones different?",
+    "The written initials: ค is low class and gives mid tone; ข is high class and gives rising tone.",
+    "Say the four examples in random order. Before you read each syllable, label the initial class in your notes."],
+  "th-5": ["Identify the tones of unmarked กา and ขา.","กา is mid; ขา is rising.",
+    "Read the mark and the class together","With mai ek, compare mid-class ก and low-class ค. With mai tho, compare high-class ข and low-class ค. The same mark can produce a different tone across classes.",
+    "ก่า low, ค่า falling. ข้า falling, ค้า high.",
+    "Choose the tones of ข้า and ค้า. What did you keep the same in the comparison?",
+    "Mai tho ้ and the long vowel are the same. ข้า is falling and ค้า is high because their initial classes differ.",
+    "Make a grid for กา ก่า ก้า and ค่า ค้า. Label the class and mark before filling in the tones."],
+  "th-6": ["Say which of คะ and คาด has the long vowel, and whether each is dead.","คาด is long. Both are dead in this comparison: คะ is short and open; คาด ends in /t/.",
+    "Keep the class constant","For an unmarked low-class dead syllable, short gives high tone and long gives falling tone. When you change to a mid-class initial, check its separate rule.",
+    "คะ is high and คาด is falling. มาก is also falling as low class + long dead. ปาก is low as mid class + dead.",
+    "Explain why you can’t give ปาก the same tone as มาก even though their endings match.",
+    "Both are long and dead. ป is mid class, but ม is low class, so the unmarked rules differ.",
+    "Write only the initial class, vowel length, and result for คะ, คาด, มาก, and ปาก. Then read the four aloud."],
+  "th-7": ["Recall one high-class letter and one mid-class letter from your chart.","For example, ข is high and ก is mid.",
+    "Names identify shapes","Kh can be the initial sound of more than one letter. Say the letter name when you mean a specific shape.",
+    "ข is kho khai. ฃ is kho khuat, an obsolete high-class letter. ฐ is tho than; ฏ is mid-class to patak.",
+    "Give the Roman names for ข and ฃ. Which one is obsolete?",
+    "ข = kho khai. ฃ = kho khuat and is obsolete.",
+    "Copy the three pairs ข/ฃ, ฐ/ฏ and ศ/ษ. Cover the model and write the names next to the shapes from memory."],
+  "th-8": ["Without the chart, name two mid-class and two high-class letters, then sort ฏ, ฐ, ข and บ.","ฏ and บ are mid; ฐ and ข are high. Use them as a check for your own four examples.",
+    "Same letter, two possible sounds","A letter’s initial sound and final sound can differ. The chart gives the usual initial sound. For the three final sounds below, write a separate cue so you don’t answer with the initial by habit.",
+    "ข kh → k; บ b → p; จ j → t. The left side is the initial sound; the right side is the final sound.",
+    "Write a Roman-letter answer for each blank: ข begins ___, บ ends ___, จ ends ___.",
+    "Kh, p, t. The question tells you whether to give the initial or final sound.",
+    "Make two small notebook tables: four look-alike shapes with name/class, then three rows for ข, บ and จ with separate initial/final columns. Cover each row and test yourself."],
+  "th-9": ["From the earlier high-class group, recall the class and initial sounds of ข and ฉ.","Both are high. ข starts kh and ฉ starts ch.",
+    "Match sounds across classes","The Roman spelling kh or ch tells you the starting sound and can describe more than one written letter. Check the shape and class separately. Learn ฅ by recognition as an obsolete letter.",
+    "High ข and low ค both begin kh. High ฉ and low ช both begin ch. The shapes still name different letters.",
+    "Sort ค, ฆ, ช and ซ into kh, ch, and s. Which class are they all in?",
+    "Kh: ค, ฆ. Ch: ช. S: ซ. All four are low class.",
+    "Draw two columns for kh and ch. Add the group shapes from memory, then put ซ and its sound on a separate line."],
+  "th-10": ["Name a low-class kh letter and a low-class ch letter from Group 1.","For example, ค (kh) and ช (ch).",
+    "Separate the similar sounds","Thai ph is a p with a puff of air, whereas f produces continuous air. Here th means t with a puff, as in the start of English ‘top’. Compare one pair at a time.",
+    "พ and ภ begin ph. ฟ begins f. ท and ธ usually begin th.",
+    "Without the chart, write the likely initial sounds of ธ, ภ, ฟ and ฮ in Roman letters.",
+    "Th, ph, f, h respectively.",
+    "Make a four-way sorting chart for th, ph, f and h. Write today’s shapes in it, then choose one from each column to name aloud."],
+  "th-11": ["Recall the initial sounds of พ, ฟ and ท.","Ph, f and th.",
+    "Hear ng versus n","In Thai, ng can start a syllable. Practice it from the end of English ‘sing’, then open into a vowel. Compare the front-of-mouth n sound before looking at the written letters.",
+    "ง = ng. ณ and น = n. ญ begins y.",
+    "Classify each sound: ง, ณ, ญ, ม. Which can start with the sound at the end of ‘sing’?",
+    "Ng, n, y, m. ง begins with ng.",
+    "Say ng, n and m in random order, then match a Thai shape to each. Copy both n shapes without referring to the chart."],
+  "th-12": ["Recall two shapes with initial n and one with initial y from Group 3.","ณ and น begin n. ญ begins y.",
+    "Distinguish two L shapes","Choose the letter name by looking at its shape. If two shapes share an initial, the sound alone is not enough to identify which one was written.",
+    "ล is lo ling, ฬ is lo chula. Both start l. ร starts r and ว starts w.",
+    "Sort ย, ร, ล, ว and ฬ into sound groups. Then give the names of the two l letters.",
+    "Y: ย. R: ร. L: ล (lo ling) and ฬ (lo chula). W: ว.",
+    "Make Roman cue cards for y, r, l and w. Draw their matching shapes, including both l letters, and write both l letter names."],
+  "th-13": ["Write the three class sizes and the two obsolete letters without the chart.","9 mid, 11 high, 24 low. The obsolete letters are ฃ and ฅ.",
+    "Use three separate clues","When checking a letter, say its name, class, then usual initial sound. If you know the sound but miss the class, practice shape and class together. If two shapes share a sound, practice their names side by side.",
+    "ข kho khai: high, kh. ค kho khwai: low, kh. ฃ and ฅ also share kh and are obsolete, with high and low classes respectively.",
+    "Sort ฏ, ฐ, ค, ง, ล and ฬ. Pick one pair you might confuse and explain the difference.",
+    "Mid: ฏ. High: ฐ. Low: ค, ง, ล, ฬ. For example, ล and ฬ share l but are lo ling and lo chula.",
+    "Cover the chart and sort 12 mixed letters on paper. Mark a column for each name, class and initial sound, then correct any uncertain rows."]
+};
+Object.assign(CLASS_SEQUENCE,{
+  "ko-1": ["Recall the difference between 냉장고예요 and 냉장고가 있어요.","The first identifies a refrigerator. The second says there is a refrigerator.",
+    "Ask and answer where it is","Use 어디에 있어요? (eodie isseoyo?) for location. Keep the object as the subject and replace 어디에 with its location.",
+    "냉장고가 어디에 있어요? 냉장고가 부엌에 있어요. (Where is the refrigerator? It’s in the kitchen.)",
+    "Ask where the desk is, then put it in the room.","책상이 어디에 있어요? 책상이 방에 있어요. (chaeksangi eodie isseoyo? chaeksangi bange isseoyo.)",
+    "Pick two objects you can see. Say what each is, ask where it is, then answer without looking at the model."],
+  "ko-2": ["Recall the particles in 학교에 가요 and 도서관에서 공부해요.","에 marks the destination; 에서 marks where studying happens.",
+    "Location of an object versus an action","Use 에 with 있어요 to say where someone or something is. Use 에서 to say where an action happens. Look at the verb first.",
+    "도서관에 책이 있어요. (There is a book in the library.) 도서관에서 책을 읽어요. (I read a book at the library.)",
+    "Complete 학교___ 친구가 있어요 and 학교___ 공부해요.","학교에 친구가 있어요. 학교에서 공부해요. Roman answers: e, eseo.",
+    "Write or say three lines about one place: go there, say what’s there, and say what you do there."],
+  "ko-3": ["Identify the topic and object in 저는 한국어를 공부해요.","저는 is the topic and 한국어를 is the object.",
+    "Read the noun ending before the particle","After a vowel, the topic and object forms are 는 and 를. After a consonant, use 은 and 을. Decide the noun’s job before choosing the spelling.",
+    "한국어를 공부해요 has vowel-final 한국어. 책을 읽어요 has consonant-final 책.",
+    "Fill in the object particles for 농구___ 해요 and 책___ 읽어요.","농구를 해요 (reul). 책을 읽어요 (eul).",
+    "Introduce one thing you study and one thing a friend does. Underline each topic and object marker in your notes."],
+  "ko-4": ["Read 아홉 시에 and say what 에 marks.","At nine o’clock. 에 marks the time.",
+    "Give a range with two markers","부터 marks the start of a time range; 까지 marks the end. Place the full time phrase before the verb.",
+    "월요일부터 금요일까지 공부해요. I study from Monday through Friday.",
+    "Say ‘I study from Tuesday through Thursday’ using 화요일 and 목요일.","화요일부터 목요일까지 공부해요. (hwayoilbuteo mogyoilkkaji gongbuhaeyo.)",
+    "Write a morning schedule with one clock time and one weekday range. Read both lines aloud and check where you put each marker."],
+  "ko-5": ["Choose the polite endings for 책상 and 냉장고.","책상이에요 (consonant-final); 냉장고예요 (vowel-final).",
+    "Add a position word","Put 위 (top) or 아래 (below) after the reference object, then add 에 when saying where something exists.",
+    "책상 위에 책이 있어요. (There is a book on the desk.) 책상 아래에 가방이 있어요. (There is a bag under the desk.)",
+    "Put a book below the desk instead of on it.","책상 아래에 책이 있어요. (chaeksang araee chaegi isseoyo.)",
+    "Sketch a small room. Describe one object on a surface and one beneath it. Ask yourself where each one is."],
+  "ko-6": ["Recall how to ask someone to say something again.","다시 말해 주세요. (dasi malhae juseyo.)",
+    "Listen for the question word","뭐예요 asks what it is; 어디에 있어요 asks where it is. Listen for 뭐 versus 어디 before planning a reply.",
+    "이게 뭐예요? 책상이에요. 책상이 어디에 있어요? 방에 있어요.",
+    "Answer 냉장고가 어디에 있어요? with ‘It’s in the kitchen’.","냉장고가 부엌에 있어요. (naengjanggoga bueoke isseoyo.)",
+    "Rehearse both kinds of question and a polite request to repeat. Give yourself a five-second pause before each answer."],
+  "ko-7": ["Find one Hangul block with a final consonant and one without it.","For example, 학 has ㄱ at the bottom; 교 has no final consonant.",
+    "Separate spelling from the sound you hear","A batchim is written below the main consonant-vowel part of the block. Some are written with two letters. Identify both when the question is about spelling.",
+    "읽 has the written pair ㄹ + ㄱ, shown as ㄺ. In 읽다 the final sound comes out differently from the written pair.",
+    "Identify the written batchim in 학, 생, 교 and 읽.","ㄱ (g/k), ㅇ (ng), none, and ㄺ (lg).",
+    "Write four block outlines on paper. Copy the examples and circle only the letters that occupy the final position."],
+  "ko-8": ["Recall the verb and object particle in 저는 한국어를 공부해요. Then recall where 에 and 에서 go.","공부해요 is the verb; 를 marks 한국어. Use 에 for a destination and 에서 where an action happens.",
+    "Choose an ending, then build a sentence","The vowel to check is the last one in the stem before 다. Keep the particles from your earlier lessons, and put the conjugated verb at the end.",
+    "잡다 → 잡아요 (jabayo). 먹다 → 먹어요 (meogeoyo). 한국어를 공부해요 (hangugeoreul gongbuhaeyo) uses the separate 하다 → 해요 pattern.",
+    "Start with 저는 빵을 먹다 and 저는 도서관에서 공부하다. Change only the dictionary verbs.",
+    "저는 빵을 먹어요. 저는 도서관에서 공부해요. Roman verb answers: meogeoyo, gongbuhaeyo.",
+    "Make three lines about your day using 잡아요, 먹어요, and one 하다 verb. Mark the stem and explain the ending before you say each line."],
+  "ko-9": ["Conjugate 잡다, 먹다 and 공부하다 from memory.","잡아요 (jabayo), 먹어요 (meogeoyo), 공부해요 (gongbuhaeyo).",
+    "Work backward from the form you hear","If a verb ends in a contracted vowel, split it into the stem vowel and ending. This helps you connect phrases you hear with verbs you already know.",
+    "와요 (wayo) contains 오 + 아요, and 봐요 (bwayo) contains 보 + 아요. Both combine ㅗ and ㅏ.",
+    "Which dictionary verbs are behind 와요, 봐요 and 마셔요? Say how the vowels combine.",
+    "오다 and 보다 combine ㅗ + ㅏ. 마시다 combines ㅣ + ㅓ to make ㅕ.",
+    "Write one simple destination sentence and two sentences with a drink and an object you watch. Conjugate all three verbs before you listen."],
+  "ko-10": ["Say the polite forms of 먹다, 마시다 and 운동하다.","먹어요, 마셔요, 운동해요 (meogeoyo, masyeoyo, undonghaeyo).",
+    "Keep 안 near the doing word","For simple verbs, put 안 before the polite verb. For a noun + 하다 activity, put the activity noun first, then 안 해요.",
+    "빵을 안 먹어요. (I don’t eat bread.) 운동 안 해요. (I don’t exercise.)",
+    "Turn 오늘 공부해요 and 저는 빵을 먹어요 into negative sentences.",
+    "오늘 공부 안 해요 (oneul gongbu an haeyo). 저는 빵을 안 먹어요 (jeoneun ppangeul an meogeoyo).",
+    "Say two positive and two negative lines. Include one time phrase, one object marker, and one 하다 activity."],
+  "es-1": ["Give one line about your city and one about what you study.","For example, Vivo en Hanói. Estudio español.",
+    "Separate nationality, origin, and city","Use soy for nationality, soy de for where you are from, and vivo en for where you live. Those phrases give different information.",
+    "Soy vietnamita. Soy de Vietnam. Vivo en Hanói.",
+    "Choose the sentence that answers where you live: Soy de Vietnam or Vivo en Hanói.",
+    "Vivo en Hanói answers where you live. Soy de Vietnam answers where you are from.",
+    "Write a five-line introduction. Check each line has one complete verb and add a language you speak."],
+  "es-2": ["Recall how to say ‘I like to play basketball’.","Me gusta jugar al baloncesto.",
+    "Use gusta before an activity","Use gusta with an infinitive and with one thing. For plural things, use gustan. It is the thing you like that determines the verb form.",
+    "Me gusta estudiar. Me gusta la música. Me gustan los libros.",
+    "Fill in the verb in Me ___ leer and Me ___ los deportes.","Me gusta leer; me gustan los deportes.",
+    "Write two things you like doing and two plural things you like. Read the lines and check your verb forms."],
+  "es-3": ["Recall the first-person forms of ir and estudiar.","Voy and estudio.",
+    "Put a between the plan and the action","Use voy a followed by an unchanged infinitive. If the planned verb is also ir, you use both forms: voy a ir.",
+    "Estudio español todos los días. Mañana voy a estudiar español.",
+    "Fix Mañana voy estudiar and Voy a estudio.","Mañana voy a estudiar. Voy a estudiar.",
+    "Write a normal habit and tomorrow’s plan with the same verb. Underline what changed, then say both."],
+  "es-4": ["Say ‘I study Spanish’ and ‘I live in Hanoi’.","Estudio español. Vivo en Hanói.",
+    "Choose the right verb for the meaning","Use hablo for speaking a language, estudio for studying it, and aprendo for learning it. These can all be true at the same time.",
+    "Hablo vietnamita e inglés. Estudio español. Aprendo coreano.",
+    "Choose a verb for ‘I speak English’ and ‘I’m learning Korean’.","Hablo inglés. Aprendo coreano.",
+    "Say what you speak, study, and are learning. Connect two languages using e if the next word begins with the sound of inglés."],
+  "es-5": ["Choose articles for libro and mochila.","El libro and la mochila.",
+    "Pluralize the noun phrase as a unit","For these vowel-final nouns, add -s. Then change el to los or la to las. If an adjective is included, it must agree too.",
+    "El libro rojo → los libros rojos. La mochila blanca → las mochilas blancas.",
+    "Pluralize la casa blanca and el libro rojo.","Las casas blancas and los libros rojos.",
+    "Make a four-row chart from singular to plural. Check the article, noun, and adjective separately."],
+  "es-6": ["Recall how to give your age and a hobby.","Tengo veinte años. Me gusta jugar al baloncesto.",
+    "Structure an introduction as a sequence","Group your details in a logical order: identity, location, activities and interests. Use fully conjugated verbs and short sentences.",
+    "Me llamo Ana. Vivo en Hanói. Estudio español. Me gusta leer.",
+    "Fix Estudiando español as a standalone line, then add a separate hobby sentence.","Estudio español. Me gusta leer is one possible second line.",
+    "Give a six-sentence introduction, then try again without the full script. Keep only one cue word per sentence."],
+  "es-7": ["Pluralize el libro and la mochila.","Los libros and las mochilas.",
+    "Match adjectives to each noun","For regular adjectives ending in -o, choose -o or -a, then make it plural if needed. In these examples, the noun comes before the adjective.",
+    "El libro rojo / los libros rojos. La mochila roja / las mochilas rojas.",
+    "Correct las mochilas rojo and los libros roja.","Las mochilas rojas. Los libros rojos.",
+    "Describe four things you can see. Include both noun genders and at least two plurals. Audit each ending."],
+  "es-8": ["Give both plural forms for la mochila and una mochila.","Las mochilas and unas mochilas.",
+    "Change specificity without changing agreement","When someone first mentions some objects, use unos or unas. When referring to those same objects again, use los or las. The noun and adjective still agree in both phrases.",
+    "Unas mochilas blancas → las mochilas blancas. Unos libros rojos → los libros rojos.",
+    "Fill both blanks: Tengo ___ libros rojos. ___ libros rojos están aquí. First introduce some; then refer back to them.",
+    "Unos, then los. The books are masculine plural throughout. Están aquí means ‘are here’; the target here is the article.",
+    "Create a two-line example for two different nouns. Use ‘some’ in the first line and ‘the same ones’ in the second. Mark the three agreeing words."],
+  "es-9": ["Say the Spanish beginnings for ‘I am from’, ‘I live in’, and ‘I speak’.","Soy de…, Vivo en…, and Hablo…",
+    "Join two languages with y or e","Use y by default. Before a word starting with the stressed or unstressed /i/ sound as in inglés, use e. Keep hablo as the verb for skills you already have.",
+    "Hablo vietnamita y español. Hablo vietnamita e inglés.",
+    "Fix Hablo vietnamita y inglés. Then write a separate age sentence with tengo.",
+    "Hablo vietnamita e inglés. For age, use Tengo … años.",
+    "Write four concrete lines: age, city, studies and languages. Underline tengo, vivo, estudio and hablo. Check that none of the lines is missing a verb."],
+  "es-10": ["Say one sentence about age, one about origin, and one about studies.","Tengo … años. Soy de … Estudio …",
+    "Answer only the question asked, then add detail","If someone asks ¿De dónde eres?, answer with Soy de. If they ask ¿Dónde vives?, answer with Vivo en. Say both in an introduction so the listener knows the difference.",
+    "¿De dónde eres? Soy de Vietnam. ¿Dónde vives? Vivo en Hanói.",
+    "Answer ¿Cuántos años tienes?, ¿Qué estudias? and ¿Qué idiomas hablas? in three full sentences.",
+    "Use Tengo … años, Estudio … and Hablo … . Compare the verb at the beginning of each line.",
+    "Prepare and deliver a six-part introduction with your own details. Give it once with notes and once without. Use the checklist to find any missing information."]
+});
+TUTOR_NOTES["th-8"][1]="Recognize the letter before you name its class. Compare similar shapes side by side, then cover the chart and identify each one by its Roman letter name.";
+TUTOR_NOTES["th-8"][2]="ฏ is mid-class to patak, beginning /t/. ฐ is high-class tho than, beginning /th/. Kh marks a little puff of air after k; ข (kho khai) and obsolete ฃ (kho khuat) share that initial sound.";
+
 </script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
@@ -1629,65 +1832,133 @@ function initializePractice(d, item) {
   return d.practice={started:false,retry:false,queue:questions,results:[],checked:false};
 }
 
+
+const CLASS_PARTS=[
+  "Retrieval review","Learn the rule","Learn a second skill","Guided practice","Independent work","Checkpoint"
+];
+
 function lesson(item, pathId) {
   const {lang}=item;
   const candidate=findPath(lang,pathId);
+  const lessonId=item.originalId??item.id;
   const levelPath=candidate?.lessons.includes(item.id) ? candidate :
-    PATHWAYS[lang].find(path=>path.lessons.includes(item.originalId??item.id));
+    PATHWAYS[lang].find(path=>path.lessons.includes(lessonId));
   const back=levelPath ? pathHref(lang,levelPath) : "#lessons/"+lang;
   const [tip,example]=practiceCard(item);
-  const exampleReading=ROMAN_EXAMPLES[item.originalId??item.id];
+  const exampleReading=ROMAN_EXAMPLES[lessonId];
   const [goal,explanation,worked,guided,answer,independent]=tutorNotes(item);
-  const classDetails=CLASS_DETAILS[item.originalId??item.id]??{};
+  const [recall,recallAnswer,newTitle,newRule,newExample,secondTry,secondAnswer,transfer]=CLASS_SEQUENCE[lessonId];
+  const classDetails=CLASS_DETAILS[lessonId]??{};
   const chart=classLetterChart(classDetails.letters);
+  const lengths=LANG[lang].phases;
   const d=draft(item.id);
   const round=initializePractice(d,item);
+  const checkpoint=CLASS_PARTS.length-1;
   const completed=()=>Boolean(state.done[item.id]);
+  const validPart=value=>Number.isInteger(value)&&value>=0&&value<=checkpoint;
+  const legacyPart=round.started?checkpoint:d.guidedPractice?3:0;
+  let reached=validPart(d.sessionReached)?Math.max(d.sessionReached,legacyPart):legacyPart;
+  let part=validPart(d.sessionPart)&&d.sessionPart<=reached?d.sessionPart:legacyPart;
+  const scratch=d.sessionScratch && typeof d.sessionScratch==="object" && !Array.isArray(d.sessionScratch)
+    ? d.sessionScratch : (d.sessionScratch={});
   root.innerHTML=`<article class="lesson lesson-player">
-    <div class="topline"><a class="text-link" href="${back}">Back to level</a>${completed()?badge("Complete",true):badge("Quick lesson")}</div>
+    <div class="topline"><a class="text-link" href="${back}">Back to level</a>${completed()?badge("Complete",true):badge("About "+LANG[lang].min+" min")}</div>
     ${header(LANG[lang].name+" · "+esc(levelFor(lang,levelPath?.id)?.label??"Review"),esc(item.title),esc(goal))}
-    <section class="panel stack practice-shell" id="practice-stage" aria-label="Lesson exercise"></section>
-    <details class="panel practice-extra"><summary>Listen, speak or use your notebook</summary>
-      <div class="stack">
-        <p class="target-script" lang="${lang}">${esc(example)}</p>
-        <button class="btn secondary" id="listen" type="button">Play audio</button>
-        <p class="note" id="audio-status" role="status"></p>
-        <p>${studyText(classDetails.listen??item.speaking)}</p>
-        <label for="notes">Your notes · Roman letters are fine</label><textarea id="notes">${esc(d.notes)}</textarea>
-      </div>
-    </details>
-    <details class="panel practice-extra"><summary>Notebook or speaking practice</summary><p>${studyText(independent)}</p>${classDetails.rubric?`<ul>${classDetails.rubric.map(point=>`<li>${esc(point)}</li>`).join("")}</ul>`:""}</details>
+    <nav id="class-sections" aria-label="Class sections"></nav>
+    <section class="panel stack practice-shell" id="practice-stage" aria-label="Current class section"></section>
   </article>`;
-  root.querySelector("#notes").oninput=event=>{d.notes=event.target.value;save();};
-  root.querySelector("#listen").onclick=()=>speakText(item,.84);
   const stage=root.querySelector("#practice-stage");
+  const navigation=root.querySelector("#class-sections");
+
+  function goTo(index) {
+    if(!validPart(index)) return;
+    part=index;
+    reached=Math.max(reached,part);
+    d.sessionPart=part;
+    d.sessionReached=reached;
+    save();
+    paint(true);
+  }
+
+  function panelTitle(title) {
+    return `<div class="class-stage-heading"><small>Section ${String.fromCharCode(65+part)} · About ${lengths[part]} min</small><h2 tabindex="-1">${studyText(title)}</h2></div>`;
+  }
+
+  function notesField(id,label,value) {
+    return `<label for="${id}">${esc(label)}</label><textarea id="${id}" rows="3" maxlength="3000" placeholder="Roman letters are fine">${esc(value)}</textarea>`;
+  }
+
+  function model(label,content) {
+    return `<details class="practice-help"><summary>${esc(label)}</summary><p>${studyText(content)}</p></details>`;
+  }
 
   function paint(focus=false) {
-    if (!round.started) {
-      if (d.guidedPractice) {
-        stage.innerHTML=`<h2 tabindex="-1">Guided example</h2><p>${studyText(guided)}</p>
-          <p class="note">Think it through or answer aloud. Then compare.</p>
-          <details class="practice-help"><summary>Show the answer</summary><p>${studyText(answer)}</p></details>
-          <div class="actions"><button class="btn" type="button" id="begin-practice">Start exercises</button>
-            <button class="btn secondary" type="button" id="back-to-rule">Back to the rule</button></div>`;
-        stage.querySelector("#back-to-rule").onclick=()=>{d.guidedPractice=false;save();paint(true);};
-      } else {
-        stage.innerHTML=`<h2 tabindex="-1">Warm-up</h2><p>${studyText(tip)}</p>
+    navigation.innerHTML=`<ol class="class-sections">${CLASS_PARTS.map((name,index)=>`
+      <li><button type="button" data-class-section="${index}" ${index===part?'aria-current="step"':""} ${index>reached?"disabled":""}>
+        <span>${String.fromCharCode(65+index)}. ${esc(name)}</span><small>${lengths[index]} min</small>
+      </button></li>`).join("")}</ol>`;
+    navigation.querySelectorAll("button").forEach(button=>{
+      button.onclick=()=>goTo(Number(button.dataset.classSection));
+    });
+
+    if (part!==checkpoint) {
+      const parts=[
+        ()=>panelTitle("Retrieve from memory")+`<p>${studyText(recall)}</p>
+          <p class="note">Work from memory first. Say each answer aloud or jot it down, then compare.</p>
+          ${notesField("class-scratch","Your review notes",scratch[0])}${model("Check the review",recallAnswer)}`,
+        ()=>panelTitle("Learn the rule")+`<div class="class-notes"><p>${studyText(tip)}</p>
+          <p>${studyText(explanation)}</p><h3>Worked example</h3><p>${studyText(worked)}</p></div>
           <p class="practice-example" lang="${lang}">${esc(example)}</p>${exampleReading?`<p class="note">Reading · ${esc(exampleReading)}</p>`:""}
-          <div class="class-notes"><h3>How it works</h3><p>${studyText(explanation)}</p><h3>Worked example</h3><p>${studyText(worked)}</p></div>${chart}
-          <div class="actions"><button class="btn" type="button" id="open-guided">Try a guided example</button>
-            <button class="btn secondary" type="button" id="begin-practice">Start exercises</button></div>`;
-        stage.querySelector("#open-guided").onclick=()=>{d.guidedPractice=true;save();paint(true);};
+          ${chart?`<details class="practice-help" open><summary>Letter chart</summary>${chart}</details>`:""}
+          <p class="note">Read the rule back in your own words. Point to the clue that makes the example work.</p>`,
+        ()=>panelTitle(newTitle)+`<div class="class-notes"><p>${studyText(newRule)}</p>
+          <h3>See it in use</h3><p>${studyText(newExample)}</p></div>
+          <p class="note">Cover the example and try to explain the contrast without reading it.</p>`,
+        ()=>panelTitle("Try two guided exercises")+`
+          <div class="class-notes"><h3>1. Apply the first rule</h3><p>${studyText(guided)}</p>${model("Check exercise 1",answer)}
+          <h3>2. Use the second skill</h3><p>${studyText(secondTry)}</p>${model("Check exercise 2",secondAnswer)}</div>
+          ${notesField("class-scratch","Your attempts and corrections",scratch[3])}`,
+        ()=>panelTitle("Do it without the model")+`
+          <div class="class-notes"><h3>1. Write or speak</h3><p>${studyText(independent)}</p>
+          <h3>2. Apply it again</h3><p>${studyText(transfer)}</p></div>
+          ${classDetails.rubric?`<ul>${classDetails.rubric.map(point=>`<li>${esc(point)}</li>`).join("")}</ul>`:""}
+          <details class="practice-help"><summary>Listen and repeat</summary>
+            <p>${studyText(classDetails.listen??"Listen once, then say the model aloud before replaying it.")}</p>
+            <button class="btn secondary" id="listen" type="button">Play model audio</button>
+            <p class="note" id="audio-status" role="status"></p>
+            <details><summary>Read the transcript</summary><p class="target-script" lang="${lang}">${esc(item.audio)}</p></details>
+          </details>
+          <p class="note">For open-ended practice, use the rules and examples in the previous sections to check your work.</p>
+          ${notesField("notes","Your independent work",d.notes)}`
+      ];
+      stage.innerHTML=parts[part]()+`<div class="actions">
+        <button class="btn" id="class-next" type="button">${esc("Continue to "+CLASS_PARTS[part+1].toLowerCase())}</button>
+        ${part?'<button class="btn secondary" id="class-back" type="button">Previous section</button>':""}
+      </div>`;
+      stage.querySelector("#class-next").onclick=()=>goTo(part+1);
+      const previous=stage.querySelector("#class-back");
+      if(previous) previous.onclick=()=>goTo(part-1);
+      const response=stage.querySelector("#class-scratch");
+      if(response) response.oninput=event=>{scratch[part]=event.target.value;save();};
+      if (part===4) {
+        stage.querySelector("#listen").onclick=()=>speakText(item,.84);
+        stage.querySelector("#notes").oninput=event=>{d.notes=event.target.value;save();};
       }
-      stage.querySelector("#begin-practice").onclick=()=>{round.started=true;d.guidedPractice=false;save();paint(true);};
+    } else if (!round.started) {
+      stage.innerHTML=panelTitle("Check what you can do from memory")+`
+        <p>${round.queue.length} scored questions. Answer without your notes, then use the feedback to correct any misses.</p>
+        <div class="actions"><button class="btn" type="button" id="begin-practice">Start checkpoint</button>
+          <button class="btn secondary" id="class-back" type="button">Previous section</button></div>`;
+      stage.querySelector("#begin-practice").onclick=()=>{round.started=true;save();paint(true);};
+      stage.querySelector("#class-back").onclick=()=>goTo(part-1);
     } else if (!round.checked && round.results.length===round.queue.length) {
       const count=round.results.filter(result=>result.correct).length;
       const misses=round.results.filter(result=>!result.correct).map(result=>result.q);
       const nextStep=lessonContinuation(item,levelPath);
-      stage.innerHTML=`<h2 tabindex="-1">${round.retry?"Review complete":"Lesson complete"}</h2>
+      stage.innerHTML=panelTitle(round.retry?"Review complete":"Class complete")+`
         <p class="practice-score">${count} / ${round.queue.length} correct</p>
         <div class="actions">${btn(nextStep.label,nextStep.href)}${misses.length?'<button class="btn secondary" id="retry-missed">Retry missed</button>':""}
-        <button class="btn secondary" id="practice-again" type="button">Practice again</button></div>`;
+        <button class="btn secondary" id="practice-again" type="button">Retake checkpoint</button></div>`;
       const missed=stage.querySelector("#retry-missed");
       if(missed) missed.onclick=()=>restart(misses,true);
       stage.querySelector("#practice-again").onclick=()=>restart(practiceQuestions(item),false);
@@ -1711,7 +1982,7 @@ function lesson(item, pathId) {
         paint(true);
       });
     }
-    if(focus) stage.querySelector(round.checked?"#practice-feedback":"h2")?.focus();
+    if(focus) stage.querySelector(part===checkpoint&&round.checked?"#practice-feedback":"h2")?.focus();
   }
 
   function restart(queue,retry) {
