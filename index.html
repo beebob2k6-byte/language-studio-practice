@@ -405,8 +405,6 @@ select {
   .learning-outcomes { margin: 0; padding-inline-start: 1.25rem; }
   .learning-outcomes li + li { margin-top: .35rem; }
   .tutor-example { margin: 0; padding: .85rem 1rem; border-inline-start: 3px solid #8064b0; background: rgba(125, 101, 175, .08); border-radius: .4rem; }
-  .tutor-panel textarea { width: 100%; min-height: 9rem; }
-  .tutor-panel textarea[hidden] { display: none; }
 
   .lesson-player { max-width: 700px; }
   .lesson-player .intro:empty { display: none; }
@@ -1033,38 +1031,19 @@ function tutorNotes(item) {
   return TUTOR_NOTES[originalId];
 }
 
-function tutorPrompt(item,path) {
-  const [goal,explanation,worked,,,independent]=tutorNotes(item);
-  const l=LANG[item.lang];
-  const level=levelFor(item.lang,path?.id)?.label??l.level;
-  const preference={
-    th:"Keep it literacy-first. Accept typed answers in Roman letters. Include Thai letter names or Roman readings alongside Thai script.",
-    ko:"Show beginner Hangul with Roman readings and accept my answers in Roman letters. Use Korean only during the final speaking prompt.",
-    es:"Stay at A1. Use short examples. Accept answers typed without accents and show the standard spelling in feedback."
-  }[item.lang];
-  return [
-    "Tutor me in "+l.name+" for about "+l.min+" minutes. My Language Studio lesson is "+item.title+" ("+level+").",
-    "Goal: "+goal,
-    "Teaching point: "+explanation,
-    "Worked example: "+worked,
-    "Independent task: "+independent,
-    preference,
-    "Keep the lesson in short turns. Give one rule and one example. Then ask one short exercise at a time, wait for my answer, and give feedback in one or two sentences. Mix tap-style choices and short written answers. Finish with a score and retry the questions I missed."
-  ].join("\n\n");
-}
-
-async function copyTutorPrompt() {
-  const prompt=document.querySelector("#tutor-prompt");
-  const status=document.querySelector("#tutor-status");
-  try {
-    await navigator.clipboard.writeText(prompt.value);
-    status.textContent="Copied. Open ChatGPT and paste the prompt into your language learning chat.";
-  } catch {
-    prompt.hidden=false;
-    prompt.focus();
-    prompt.select();
-    status.textContent="Copy the selected prompt, then open ChatGPT and paste it into your language learning chat.";
+function lessonContinuation(item, path) {
+  const {lang}=item;
+  if (!path?.lessons.includes(item.id)) return {label:"Browse lessons",href:"#lessons/"+lang};
+  const position=path.lessons.indexOf(item.id);
+  const ordered=[...path.lessons.slice(position+1), ...path.lessons.slice(0,position)];
+  const upcoming=ordered.find(id=>!state.done[id]);
+  if(upcoming) return {label:"Next lesson",href:lessonHref(findLesson(upcoming),path)};
+  if(!attemptsFor(pathTestId(lang,path)).length) {
+    return {label:"Take level checkpoint",href:"#path-test/"+lang+"/"+path.id};
   }
+  const following=findPath(lang,levelFor(lang,path.id)?.next);
+  return following?{label:"Next level",href:pathHref(lang,following)}:
+    {label:"Back to level",href:pathHref(lang,path)};
 }
 
 function findPath(lang,id) {
@@ -1334,46 +1313,55 @@ function lesson(item, pathId) {
   const back=levelPath ? pathHref(lang,levelPath) : "#lessons/"+lang;
   const [tip,example]=practiceCard(item);
   const exampleReading=ROMAN_EXAMPLES[item.originalId??item.id];
+  const [goal,explanation,worked,guided,answer,independent]=tutorNotes(item);
   const d=draft(item.id);
   const round=initializePractice(d,item);
   const completed=()=>Boolean(state.done[item.id]);
   root.innerHTML=`<article class="lesson lesson-player">
     <div class="topline"><a class="text-link" href="${back}">Back to level</a>${completed()?badge("Complete",true):badge("Quick lesson")}</div>
-    ${header(LANG[lang].name+" · "+esc(levelFor(lang,levelPath?.id)?.label??"Review"),esc(item.title),"")}
+    ${header(LANG[lang].name+" · "+esc(levelFor(lang,levelPath?.id)?.label??"Review"),esc(item.title),esc(goal))}
     <section class="panel stack practice-shell" id="practice-stage" aria-label="Lesson exercise"></section>
     <details class="panel practice-extra"><summary>Listen, speak or use your notebook</summary>
       <div class="stack">
         <p class="target-script" lang="${lang}">${esc(example)}</p>
         <button class="btn secondary" id="listen" type="button">Play audio</button>
         <p class="note" id="audio-status" role="status"></p>
-        <label for="notes">Say it aloud. Save a note if you like.</label><textarea id="notes">${esc(d.notes)}</textarea>
+        <p>${esc(item.speaking)}</p>
+        <label for="notes">Your notes · Roman letters are fine</label><textarea id="notes">${esc(d.notes)}</textarea>
       </div>
     </details>
-    <details class="panel practice-extra"><summary>Continue in ChatGPT</summary><div class="stack tutor-panel">
-      <div class="actions"><button type="button" id="copy-tutor" class="btn secondary">Copy lesson prompt</button>
-      <a class="btn secondary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT</a></div>
-      <textarea id="tutor-prompt" aria-label="ChatGPT lesson prompt" readonly hidden>${esc(tutorPrompt(item,levelPath))}</textarea>
-      <p class="note" id="tutor-status" role="status"></p>
-    </div></details>
+    <details class="panel practice-extra"><summary>Try it on your own</summary><p>${esc(independent)}</p></details>
   </article>`;
   root.querySelector("#notes").oninput=event=>{d.notes=event.target.value;save();};
   root.querySelector("#listen").onclick=()=>speakText(item,.84);
-  root.querySelector("#copy-tutor").onclick=copyTutorPrompt;
   const stage=root.querySelector("#practice-stage");
 
   function paint(focus=false) {
     if (!round.started) {
-      stage.innerHTML=`<h2 tabindex="-1">One thing to remember</h2><p>${esc(tip)}</p>
-        <p class="practice-example" lang="${lang}">${esc(example)}</p>${exampleReading?`<p class="note">Reading · ${esc(exampleReading)}</p>`:""}
-        <div class="actions"><button class="btn" type="button" id="begin-practice">Start exercises</button></div>`;
-      stage.querySelector("#begin-practice").onclick=()=>{round.started=true;save();paint(true);};
+      if (d.guidedPractice) {
+        stage.innerHTML=`<h2 tabindex="-1">Guided example</h2><p>${esc(guided)}</p>
+          <p class="note">Think it through or answer aloud. Then compare.</p>
+          <details class="practice-help"><summary>Show the answer</summary><p>${esc(answer)}</p></details>
+          <div class="actions"><button class="btn" type="button" id="begin-practice">Start exercises</button>
+            <button class="btn secondary" type="button" id="back-to-rule">Back to the rule</button></div>`;
+        stage.querySelector("#back-to-rule").onclick=()=>{d.guidedPractice=false;save();paint(true);};
+      } else {
+        stage.innerHTML=`<h2 tabindex="-1">One thing to remember</h2><p>${esc(tip)}</p>
+          <p class="practice-example" lang="${lang}">${esc(example)}</p>${exampleReading?`<p class="note">Reading · ${esc(exampleReading)}</p>`:""}
+          <details class="practice-help"><summary>Why it works</summary><p>${esc(explanation)}</p><p>${esc(worked)}</p></details>
+          <div class="actions"><button class="btn" type="button" id="open-guided">Try a guided example</button>
+            <button class="btn secondary" type="button" id="begin-practice">Start exercises</button></div>`;
+        stage.querySelector("#open-guided").onclick=()=>{d.guidedPractice=true;save();paint(true);};
+      }
+      stage.querySelector("#begin-practice").onclick=()=>{round.started=true;d.guidedPractice=false;save();paint(true);};
     } else if (!round.checked && round.results.length===round.queue.length) {
       const count=round.results.filter(result=>result.correct).length;
       const misses=round.results.filter(result=>!result.correct).map(result=>result.q);
+      const nextStep=lessonContinuation(item,levelPath);
       stage.innerHTML=`<h2 tabindex="-1">${round.retry?"Review complete":"Lesson complete"}</h2>
         <p class="practice-score">${count} / ${round.queue.length} correct</p>
-        <div class="actions">${btn("Back to level",back)}${misses.length?'<button class="btn secondary" id="retry-missed">Retry missed</button>':""}
-        <button class="btn secondary" id="practice-again">Practice again</button></div>`;
+        <div class="actions">${btn(nextStep.label,nextStep.href)}${misses.length?'<button class="btn secondary" id="retry-missed">Retry missed</button>':""}
+        <button class="btn secondary" id="practice-again" type="button">Practice again</button></div>`;
       const missed=stage.querySelector("#retry-missed");
       if(missed) missed.onclick=()=>restart(misses,true);
       stage.querySelector("#practice-again").onclick=()=>restart(practiceQuestions(item),false);
@@ -1428,13 +1416,13 @@ function renderQuestion(stage,item,q,index,round,check,advance) {
   const feedback=result?`<div class="feedback practice-feedback" id="practice-feedback" data-correct="${result.correct}" tabindex="-1" role="status">
     <strong>${result.correct?"Correct":"Answer · "+esc(displayKey)}</strong>${result.correct&&(displayKey!==key || (lang==="es" && normalize(result.response,lang)!==normalize(key,lang)))?`<p>${esc(displayKey)}</p>`:""}<p>${esc(rule)}</p></div>
     <div><button class="btn" id="practice-next" type="button">${index+1===round.queue.length?"See score":"Continue"}</button></div>`:"";
-  const online=false;
+  const [,explanation,worked]=tutorNotes(item);
   stage.innerHTML=`<div class="practice-meter"><progress value="${index+Number(Boolean(result))}" max="${round.queue.length}" aria-label="Lesson progress"></progress>
       <span>${index+1} / ${round.queue.length}</span></div>
     <h2 tabindex="-1">${esc(prompt)}</h2>${reading?`<p class="note">Reading · ${esc(reading)}</p>`:""}${form}${feedback}
     <details class="practice-help"><summary>${result?"More help":"Need a hint?"}</summary><div class="stack">
-      ${online?`<div><button class="btn secondary" id="practice-ai" type="button">${result?"Ask AI to explain":"Get an AI hint"}</button></div><p class="note" id="practice-ai-text" role="status"></p>`:""}
-      <details><summary>Show lesson tip</summary><p>${esc(practiceCard(item)[0])}</p></details>
+      <p>${esc(practiceCard(item)[0])}</p>
+      <details><summary>Review the rule and example</summary><p>${esc(explanation)}</p><p>${esc(worked)}</p></details>
     </div></details>`;
   if (result) stage.querySelector("#practice-next").onclick=advance;
   else stage.querySelector("#practice-question").onsubmit=event=>{
@@ -1442,24 +1430,6 @@ function renderQuestion(stage,item,q,index,round,check,advance) {
     const value=String(new FormData(event.currentTarget).get("response")??"").trim();
     if (value) check(value);
     else stage.querySelector("#practice-input")?.focus();
-  };
-  const ai=stage.querySelector("#practice-ai");
-  if (ai) ai.onclick=async()=>{
-    const status=stage.querySelector("#practice-ai-text");
-    ai.disabled=true;
-    status.textContent="Thinking…";
-    try {
-      const response=await fetch("/api/tutor",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({lang,mode:result?"explain":"hint",question:q,
-          response:result?.response??""}),signal:AbortSignal.timeout(15000)});
-      if (!response.ok) throw new Error("Tutor unavailable");
-      const {text}=await response.json();
-      status.textContent=text;
-    } catch {
-      status.textContent="AI is unavailable. Open the lesson tip or continue in ChatGPT below.";
-    } finally {
-      ai.disabled=false;
-    }
   };
 }
 
